@@ -1,0 +1,64 @@
+name: Update league site
+
+on:
+  schedule:
+    - cron: "0 10 * 9-12,1 2"   # Tuesdays 10:00 UTC, September through January
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Re-download every season"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ["site/**", "ingest/**"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Raw ESPN responses are cached between runs so finished seasons aren't re-downloaded.
+      - uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: espn-raw-${{ github.run_id }}
+          restore-keys: espn-raw-
+
+      - name: Run tests
+        run: python -m unittest discover -s ingest/tests -t .
+
+      - name: Fetch from ESPN and build data
+        env:
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          LEAGUE_ID: "1152349767"
+        run: |
+          if [ "${{ inputs.full }}" = "true" ]; then python -m ingest.build --all; else python -m ingest.build; fi
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

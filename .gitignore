@@ -1,0 +1,13 @@
+# secrets
+.env
+ingest/.env
+
+# generated data (rebuilt from ESPN; raw contains member ids, keep it out of a public repo)
+data/raw/
+data/raw_sample/
+data/league.db
+site/data/*.json
+
+__pycache__/
+*.pyc
+.pytest_cache/
