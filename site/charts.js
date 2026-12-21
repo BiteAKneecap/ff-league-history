@@ -112,7 +112,8 @@ export function divergingBars(container, items, { fmt = (v) => (v > 0 ? "+" : ""
   const H = m.t + m.b + rowH * items.length;
   const max = Math.max(1, ...items.map((d) => Math.abs(d.value)));
   const x0 = labelW + (W - labelW - m.r) / 2;
-  const sx = (v) => (v / max) * ((W - labelW - m.r) / 2 - 4);
+  // leave room on each arm for the value label so the longest bar never runs into the names
+  const sx = (v) => (v / max) * ((W - labelW - m.r) / 2 - 44);
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Luck by owner" }, container);
   const tip = tooltip(container);
   items.forEach((d, i) => {
